@@ -1,0 +1,1993 @@
+/*
+** HollyRealms - a fantasy realm-trading board game
+** Written in Hollywood
+**
+** Compile:  Hollywood HollyRealms.hws -compile HollyRealms -exetype linux64
+** All files in data/ are linked into the executable.
+*/
+
+@VERSION 9,0
+@APPTITLE "HollyRealms"
+@APPVERSION "$VER: HollyRealms 1.0 (25.12.26)"
+@APPCOPYRIGHT "(C) 2026 Marisa Giancarla"
+@APPAUTHOR "Marisa Giancarla"
+@APPDESCRIPTION "A fantasy realm-trading board game"
+
+@DISPLAY {Title = "HollyRealms", Width = 1280, Height = 800, Color = $0D1C22, Sizeable = True, ScaleMode = #SCALEMODE_AUTO, SmoothScale = True, KeepProportions = True}
+
+@BRUSH 1, "data/board.png"
+@BRUSH 2, "data/title.png"
+@BRUSH 3, "data/panel.png", {LoadAlpha = True}
+@BRUSH 4, "data/dragon.png", {LoadAlpha = True}
+@BRUSH 5, "data/tower.png", {LoadAlpha = True}
+@BRUSH 6, "data/castle.png", {LoadAlpha = True}
+@BRUSH 11, "data/die1.png", {LoadAlpha = True}
+@BRUSH 12, "data/die2.png", {LoadAlpha = True}
+@BRUSH 13, "data/die3.png", {LoadAlpha = True}
+@BRUSH 14, "data/die4.png", {LoadAlpha = True}
+@BRUSH 15, "data/die5.png", {LoadAlpha = True}
+@BRUSH 16, "data/die6.png", {LoadAlpha = True}
+@BRUSH 20, "data/hero1.png", {LoadAlpha = True}
+@BRUSH 21, "data/hero2.png", {LoadAlpha = True}
+@BRUSH 22, "data/hero3.png", {LoadAlpha = True}
+@BRUSH 23, "data/hero4.png", {LoadAlpha = True}
+@BRUSH 24, "data/hero5.png", {LoadAlpha = True}
+@BRUSH 25, "data/hero6.png", {LoadAlpha = True}
+@BRUSH 30, "data/big1.png", {LoadAlpha = True}
+@BRUSH 31, "data/big2.png", {LoadAlpha = True}
+@BRUSH 32, "data/big3.png", {LoadAlpha = True}
+@BRUSH 33, "data/big4.png", {LoadAlpha = True}
+@BRUSH 34, "data/big5.png", {LoadAlpha = True}
+@BRUSH 35, "data/big6.png", {LoadAlpha = True}
+
+@SAMPLE 1, "data/dice.wav"
+@SAMPLE 2, "data/coin.wav"
+@SAMPLE 3, "data/pay.wav"
+@SAMPLE 4, "data/step.wav"
+@SAMPLE 5, "data/build.wav"
+@SAMPLE 6, "data/card.wav"
+@SAMPLE 7, "data/dragon.wav"
+@SAMPLE 8, "data/win.wav"
+
+; ---------------------------------------------------------------- constants
+Const #SPACES = 36
+Const #GATEGOLD = 200
+Const #STARTGOLD = 1500
+Const #RANSOM = 50
+Const #DUNGEON = 9
+
+; kinds of space
+Const #K_CORNER = 0
+Const #K_REALM = 1
+Const #K_PORTAL = 2
+Const #K_GUILD = 3
+Const #K_CARD = 4
+Const #K_TAX = 5
+
+; heroes, in seat order
+Const #H_KNIGHT = 0
+Const #H_WIZARD = 1
+Const #H_ROGUE = 2
+Const #H_DWARF = 3
+Const #H_ELF = 4
+Const #H_NECRO = 5
+
+; colours
+Const #C_INK = $2A2118
+Const #C_BROWN = $7A4A12
+Const #C_CREAM = $F4E3BD
+Const #C_DIM = $9DB0B5
+Const #C_NIGHT = $0D1C22
+Const #C_SLATE = $1B343D
+Const #C_GOLD = $F5C23E
+
+; ---------------------------------------------------------------- game data
+; name, kind, group (realm set 0-7), price or tax
+g_sp = {
+	{"The Gate", #K_CORNER, -1, 0},
+	{"Mudwick Hollow", #K_REALM, 0, 60},
+	{"Quest", #K_CARD, 0, 0},
+	{"Toadmere", #K_REALM, 0, 60},
+	{"Ember Portal", #K_PORTAL, -1, 200},
+	{"Goblin Tithe", #K_TAX, -1, 150},
+	{"Thornwood", #K_REALM, 1, 100},
+	{"Whisper Glade", #K_REALM, 1, 100},
+	{"Druid Ring", #K_REALM, 1, 120},
+	{"The Dungeon", #K_CORNER, -1, 0},
+	{"Saltwind Cove", #K_REALM, 2, 140},
+	{"Alchemist Guild", #K_GUILD, -1, 150},
+	{"Siren Rocks", #K_REALM, 2, 140},
+	{"Kraken Port", #K_REALM, 2, 160},
+	{"Tide Portal", #K_PORTAL, -1, 200},
+	{"Harvest Moon", #K_REALM, 3, 180},
+	{"Omen", #K_CARD, 1, 0},
+	{"Golden Barrow", #K_REALM, 3, 200},
+	{"The Moonwell", #K_CORNER, -1, 0},
+	{"Cinder Gulch", #K_REALM, 4, 220},
+	{"Quest", #K_CARD, 0, 0},
+	{"Ashen Forge", #K_REALM, 4, 240},
+	{"Storm Portal", #K_PORTAL, -1, 200},
+	{"Frostfang Pass", #K_REALM, 5, 260},
+	{"Glacier Keep", #K_REALM, 5, 260},
+	{"Runesmith Guild", #K_GUILD, -1, 150},
+	{"Winterspire", #K_REALM, 5, 280},
+	{"Dragon's Lair", #K_CORNER, -1, 0},
+	{"Dusk Hollow", #K_REALM, 6, 300},
+	{"Raven Court", #K_REALM, 6, 300},
+	{"Omen", #K_CARD, 1, 0},
+	{"Crimson Manor", #K_REALM, 6, 320},
+	{"Star Portal", #K_PORTAL, -1, 200},
+	{"Crown Levy", #K_TAX, -1, 100},
+	{"Sunspire", #K_REALM, 7, 350},
+	{"Celestial Throne", #K_REALM, 7, 400}
+}
+
+g_grpname = {"Mirelands", "Greenwood", "Siren Coast", "Harvest Vale", "Ashlands", "Frostreach", "Duskmoor", "High Heavens"}
+g_grpsize = {2, 3, 3, 2, 2, 3, 3, 2}
+g_grpcost = {50, 50, 100, 100, 150, 150, 200, 200}
+g_grpcol = {$8C9A3C, $2F9460, $2A9DC4, $E0AB22, $DC4A1E, $9AD2F0, $8D52CC, $E65F9C}
+; rent multiplier: bare, 1 tower, 2 towers, 3 towers, castle
+g_mult = {1, 5, 14, 32, 45}
+
+g_hname = {"Sir Aldric", "Maelis", "Vex", "Brunna", "Sylvar", "Morwen"}
+g_hclass = {"Knight", "Wizard", "Rogue", "Dwarf", "Elf", "Necromancer"}
+g_hcol = {$D8453A, $3F73E6, $16A590, $E0861C, $4FAE3E, $9B57DA}
+g_hperk = {
+	"Never pays ransom to leave the dungeon.",
+	"Gold from Quests and Omens is worth half again as much.",
+	"Slips a tenth off every rent.",
+	"Builds towers and castles for a fifth less.",
+	"Collects 40 extra at the Gate.",
+	"Squeezes a tenth more rent out of visitors."
+}
+
+; card effects: gold (gain/lose), goto (space), back (steps), dungeon, pardon,
+; repair (per tower, castles count four), tribute (from each rival), portal, dragon
+g_cards = {
+	{
+		{"The miller's daughter was only lost in the maze. Her father pays you 50.", "gold", 50},
+		{"You sell a griffin egg to a collector who asks no questions. Collect 100.", "gold", 100},
+		{"Three trolls, one bridge, no witnesses. Collect 75.", "gold", 75},
+		{"Your horse eats a noble's hat. Pay 40.", "gold", -40},
+		{"The healer sends her bill. Pay 60.", "gold", -60},
+		{"A caravan needs an escort home. Advance to the Gate.", "goto", 0},
+		{"The druids ask for you by name. Advance to Druid Ring.", "goto", 8},
+		{"A messenger owl circles twice. Advance to Winterspire.", "goto", 26},
+		{"Step through the nearest portal.", "portal", 0},
+		{"The queen owes you a favour. Keep this pardon until you need it.", "pardon", 0},
+		{"Bards sing of you in every tavern. Each rival pays you 25.", "tribute", 25},
+		{"You ring the dinner gong at the wrong cave. The dragon takes wing.", "dragon", 0}
+	},
+	{
+		{"The stars spell your name, more or less. Collect 60.", "gold", 60},
+		{"A forgotten aunt leaves you her cauldron, full of coins. Collect 120.", "gold", 120},
+		{"The comet was good luck after all. Collect 40.", "gold", 40},
+		{"Moths have found the royal wardrobe. Pay 50.", "gold", -50},
+		{"Your prophecy came true, and the seer wants her fee. Pay 80.", "gold", -80},
+		{"The sheriff mistakes you for someone worse. Go to the dungeon.", "dungeon", 0},
+		{"The wind changes. Go back three spaces.", "back", 3},
+		{"Earth giants dance all night. Pay 30 for each tower and 120 for each castle.", "repair", 30},
+		{"The throne room doors stand open. Advance to Celestial Throne.", "goto", 35},
+		{"The tide goes out and does not come back. Advance to Siren Rocks.", "goto", 12},
+		{"A ghost remembers where the keys are. Keep this pardon until you need it.", "pardon", 0},
+		{"A shadow crosses the moon. The dragon takes wing.", "dragon", 0}
+	}
+}
+
+; ---------------------------------------------------------------- state
+g_mode = "title"
+g_phase = "roll"
+g_ret = "roll"
+g_seat = {1, 2, 2, 2, 0, 0}	; 0 = empty, 1 = human, 2 = computer
+g_limit = 40
+g_p = {}
+g_np = 0
+g_own = {}
+g_lv = {}
+g_pawn = {}
+g_ask = {}
+g_deck = {{}, {}}
+g_deckpos = {0, 0}
+g_cur = 0
+g_round = 1
+g_d1 = 3
+g_d2 = 4
+g_dbl = 0
+g_again = False
+g_dragon = 27
+g_hoard = 50
+g_steps = 0
+g_dir = 1
+g_ticks = 0
+g_wait = 0
+g_tried = False
+g_sel = -1
+g_cardkind = 0
+g_cardno = 0
+g_debt = 0
+g_debtto = -1
+g_au = {sp = 0, bid = 0, who = -1, cur = 0, inn = {}}
+g_tr = {from = 0, to = 0, gold = 0, sel = {}}
+g_log = {"", "", "", "", "", "", ""}
+g_btn = {}
+g_nbtn = 0
+g_dirty = True
+g_sound = True
+g_fast = False
+g_font = -1
+g_winner = 0
+g_from = "title"
+g_canload = False
+
+; ---------------------------------------------------------------- drawing helpers
+Function p_Snd(id)
+	If g_sound = True
+		PlaySample(id)
+	EndIf
+EndFunction
+
+Function p_Font(f)
+	If f = g_font Then Return()
+	g_font = f
+	If f = 1
+		SetFont(#SANS, 12)
+	ElseIf f = 2
+		SetFont(#SANS, 14)
+	ElseIf f = 3
+		SetFont(#SANS, 15)
+	ElseIf f = 4
+		SetFont(#SANS, 20)
+	ElseIf f = 5
+		SetFont(#SERIF, 26)
+	Else
+		SetFont(#SERIF, 76)
+	EndIf
+	If f < 3
+		SetFontStyle(#ANTIALIAS)
+	Else
+		SetFontStyle(#BOLD | #ANTIALIAS)
+	EndIf
+EndFunction
+
+; align: 0 left, 1 centred on x, 2 right edge at x
+Function p_Text(f, x, y, s, col, align)
+	p_Font(f)
+	SetFontColor(col)
+	Local px = x
+	If align = 1
+		px = x - Int(TextWidth(s) / 2)
+	ElseIf align = 2
+		px = x - TextWidth(s)
+	EndIf
+	TextOut(px, y, s)
+EndFunction
+
+; word-wrapped text; returns the y below the last line
+Function p_Wrap(f, x, y, wid, s, col, align, lh)
+	p_Font(f)
+	Local words, n = SplitStr(s, " ")
+	Local cur = ""
+	Local ypos = y
+	For Local i = 0 To n - 1
+		Local try = words[i]
+		If cur <> "" Then try = cur .. " " .. words[i]
+		If TextWidth(try) > wid
+			p_Text(f, x, ypos, cur, col, align)
+			ypos = ypos + lh
+			cur = words[i]
+		Else
+			cur = try
+		EndIf
+	Next
+	p_Text(f, x, ypos, cur, col, align)
+	Return(ypos + lh)
+EndFunction
+
+Function p_Frame(x, y, w, h, t, col)
+	Box(x, y, w, t, col)
+	Box(x, y + h - t, w, t, col)
+	Box(x, y, t, h, col)
+	Box(x + w - t, y, t, h, col)
+EndFunction
+
+Function p_Btn(x, y, w, h, label, act, style)
+	Local face = $2C5563
+	Local ink = #C_CREAM
+	If style = 1
+		face = $E09A45
+		ink = #C_INK
+	ElseIf style = 2
+		face = $16292F
+		ink = #C_DIM
+	EndIf
+	Box(x, y, w, h, $08141A, {RoundLevel = 30})
+	Box(x + 1, y + 1, w - 2, h - 4, face, {RoundLevel = 30})
+	Local f = 3
+	If h < 34 Then f = 1
+	p_Font(f)
+	Local th = TextHeight("Ay")
+	p_Text(f, x + Int(w / 2), y + Int((h - 3 - th) / 2), label, ink, 1)
+	g_btn[g_nbtn] = {x = x, y = y, w = w, h = h, act = act}
+	g_nbtn = g_nbtn + 1
+EndFunction
+
+; position and size of a space on the 800x800 board
+Function p_Cell(i)
+	If i = 0 Then Return(688, 688, 112, 112)
+	If i < 9 Then Return(688 - i * 72, 688, 72, 112)
+	If i = 9 Then Return(0, 688, 112, 112)
+	If i < 18 Then Return(0, 688 - (i - 9) * 72, 112, 72)
+	If i = 18 Then Return(0, 0, 112, 112)
+	If i < 27 Then Return(112 + (i - 19) * 72, 0, 72, 112)
+	If i = 27 Then Return(688, 0, 112, 112)
+	Return(688, 112 + (i - 28) * 72, 112, 72)
+EndFunction
+
+Function p_SpaceAt(mx, my)
+	For Local i = 0 To #SPACES - 1
+		Local x, y, w, h = p_Cell(i)
+		If (mx >= x) And (mx < x + w) And (my >= y) And (my < y + h) Then Return(i)
+	Next
+	Return(-1)
+EndFunction
+
+; ---------------------------------------------------------------- rules helpers
+Function p_Name(q)
+	Return(g_hname[g_p[q].hero])
+EndFunction
+
+Function p_Log(s)
+	For Local i = 0 To 5
+		g_log[i] = g_log[i + 1]
+	Next
+	g_log[6] = s
+	g_dirty = True
+EndFunction
+
+Function p_Ownable(s)
+	Local k = g_sp[s][1]
+	If (k = #K_REALM) Or (k = #K_PORTAL) Or (k = #K_GUILD) Then Return(True)
+	Return(False)
+EndFunction
+
+Function p_CountKind(q, k)
+	Local n = 0
+	For Local i = 0 To #SPACES - 1
+		If (g_sp[i][1] = k) And (g_own[i] = q) Then n = n + 1
+	Next
+	Return(n)
+EndFunction
+
+Function p_CountGrp(q, grp)
+	Local n = 0
+	For Local i = 0 To #SPACES - 1
+		If (g_sp[i][1] = #K_REALM) And (g_sp[i][2] = grp) And (g_own[i] = q) Then n = n + 1
+	Next
+	Return(n)
+EndFunction
+
+; lowest and highest building level, and number of pawned realms, in a set
+Function p_GrpInfo(grp)
+	Local lo = 9
+	Local hi = 0
+	Local pw = 0
+	For Local i = 0 To #SPACES - 1
+		If (g_sp[i][1] = #K_REALM) And (g_sp[i][2] = grp)
+			lo = Min(lo, g_lv[i])
+			hi = Max(hi, g_lv[i])
+			If g_pawn[i] = True Then pw = pw + 1
+		EndIf
+	Next
+	Return(lo, hi, pw)
+EndFunction
+
+; are there buildings anywhere in this space's set?
+Function p_Built(s)
+	If g_sp[s][1] <> #K_REALM Then Return(False)
+	Local lo, hi, pw = p_GrpInfo(g_sp[s][2])
+	If hi > 0 Then Return(True)
+	Return(False)
+EndFunction
+
+Function p_BaseRent(s)
+	Return(Int(g_sp[s][3] * 0.08 / 2 + 0.5) * 2)
+EndFunction
+
+Function p_RentAt(s, level, whole)
+	Local r = p_BaseRent(s) * g_mult[level]
+	If (level = 0) And (whole = True) Then r = r * 2
+	Return(r)
+EndFunction
+
+Function p_Rent(s, visitor)
+	Local q = g_own[s]
+	If (q < 0) Or (q = visitor) Then Return(0)
+	If (g_pawn[s] = True) Or (g_dragon = s) Then Return(0)
+	Local k = g_sp[s][1]
+	Local r = 0
+	If k = #K_REALM
+		Local whole = False
+		If p_CountGrp(q, g_sp[s][2]) = g_grpsize[g_sp[s][2]] Then whole = True
+		r = p_RentAt(s, g_lv[s], whole)
+	ElseIf k = #K_PORTAL
+		Local n = p_CountKind(q, #K_PORTAL)
+		r = 25
+		For Local i = 2 To n
+			r = r * 2
+		Next
+	Else
+		r = (g_d1 + g_d2) * 4
+		If p_CountKind(q, #K_GUILD) = 2 Then r = (g_d1 + g_d2) * 10
+	EndIf
+	If g_p[visitor].hero = #H_ROGUE Then r = r * 0.9
+	If g_p[q].hero = #H_NECRO Then r = r * 1.1
+	Return(Int(r + 0.5))
+EndFunction
+
+Function p_BuildCost(q, s)
+	Local c = g_grpcost[g_sp[s][2]]
+	If g_p[q].hero = #H_DWARF Then c = Int(c * 0.8)
+	Return(c)
+EndFunction
+
+Function p_RazeGain(s)
+	Return(Int(g_grpcost[g_sp[s][2]] * 0.4))
+EndFunction
+
+Function p_PawnValue(s)
+	Return(Int(g_sp[s][3] / 2))
+EndFunction
+
+Function p_RedeemCost(s)
+	Return(Int(g_sp[s][3] * 0.55))
+EndFunction
+
+Function p_CanUp(q, s)
+	If (g_own[s] <> q) Or (g_sp[s][1] <> #K_REALM) Then Return(False)
+	Local grp = g_sp[s][2]
+	If p_CountGrp(q, grp) < g_grpsize[grp] Then Return(False)
+	Local lo, hi, pw = p_GrpInfo(grp)
+	If (pw > 0) Or (g_lv[s] > lo) Or (g_lv[s] >= 4) Then Return(False)
+	If g_p[q].gold < p_BuildCost(q, s) Then Return(False)
+	Return(True)
+EndFunction
+
+Function p_CanDown(q, s)
+	If (g_own[s] <> q) Or (g_sp[s][1] <> #K_REALM) Then Return(False)
+	If g_lv[s] = 0 Then Return(False)
+	Local lo, hi, pw = p_GrpInfo(g_sp[s][2])
+	If g_lv[s] < hi Then Return(False)
+	Return(True)
+EndFunction
+
+Function p_CanPawn(q, s)
+	If (g_own[s] <> q) Or (g_pawn[s] = True) Then Return(False)
+	If p_Built(s) = True Then Return(False)
+	Return(True)
+EndFunction
+
+Function p_CanRedeem(q, s)
+	If (g_own[s] <> q) Or (g_pawn[s] = False) Then Return(False)
+	If g_p[q].gold < p_RedeemCost(s) Then Return(False)
+	Return(True)
+EndFunction
+
+Function p_Up(q, s)
+	g_p[q].gold = g_p[q].gold - p_BuildCost(q, s)
+	g_lv[s] = g_lv[s] + 1
+	p_Snd(5)
+	If g_lv[s] = 4
+		p_Log(p_Name(q) .. " crowns " .. g_sp[s][0] .. " with a castle.")
+	Else
+		p_Log(p_Name(q) .. " raises a tower at " .. g_sp[s][0] .. ".")
+	EndIf
+EndFunction
+
+Function p_Down(q, s)
+	g_p[q].gold = g_p[q].gold + p_RazeGain(s)
+	g_lv[s] = g_lv[s] - 1
+	p_Snd(3)
+	p_Log(p_Name(q) .. " tears down work at " .. g_sp[s][0] .. ".")
+EndFunction
+
+Function p_Pawn(q, s)
+	g_p[q].gold = g_p[q].gold + p_PawnValue(s)
+	g_pawn[s] = True
+	p_Snd(3)
+	p_Log(p_Name(q) .. " pawns " .. g_sp[s][0] .. ".")
+EndFunction
+
+Function p_Redeem(q, s)
+	g_p[q].gold = g_p[q].gold - p_RedeemCost(s)
+	g_pawn[s] = False
+	p_Snd(2)
+	p_Log(p_Name(q) .. " redeems " .. g_sp[s][0] .. ".")
+EndFunction
+
+; gold plus the face value of everything owned: decides timed games
+Function p_Wealth(q)
+	Local v = g_p[q].gold
+	For Local i = 0 To #SPACES - 1
+		If g_own[i] = q
+			If g_pawn[i] = True
+				v = v + p_PawnValue(i)
+			Else
+				v = v + g_sp[i][3]
+			EndIf
+			If g_lv[i] > 0 Then v = v + g_lv[i] * g_grpcost[g_sp[i][2]]
+		EndIf
+	Next
+	Return(v)
+EndFunction
+
+; what a holding is worth to the computer players: sets count for more
+Function p_Portfolio(q)
+	Local v = g_p[q].gold
+	Local ports = p_CountKind(q, #K_PORTAL)
+	Local guilds = p_CountKind(q, #K_GUILD)
+	For Local i = 0 To #SPACES - 1
+		If g_own[i] = q
+			Local w = g_sp[i][3]
+			Local k = g_sp[i][1]
+			If k = #K_REALM
+				Local n = p_CountGrp(q, g_sp[i][2])
+				If n = g_grpsize[g_sp[i][2]]
+					w = w * 2.2
+				ElseIf n > 1
+					w = w * 1.3
+				EndIf
+			ElseIf k = #K_PORTAL
+				w = w * (0.8 + ports * 0.2)
+			Else
+				w = w * (0.7 + guilds * 0.3)
+			EndIf
+			If g_pawn[i] = True Then w = w - p_RedeemCost(i)
+			v = v + w
+		EndIf
+	Next
+	Return(v)
+EndFunction
+
+; ---------------------------------------------------------------- trades
+Function p_TradeSwap()
+	For Local i = 0 To #SPACES - 1
+		If g_tr.sel[i] = True
+			If g_own[i] = g_tr.from
+				g_own[i] = g_tr.to
+			Else
+				g_own[i] = g_tr.from
+			EndIf
+		EndIf
+	Next
+	g_p[g_tr.from].gold = g_p[g_tr.from].gold - g_tr.gold
+	g_p[g_tr.to].gold = g_p[g_tr.to].gold + g_tr.gold
+EndFunction
+
+; how much each side gains, judged by p_Portfolio
+Function p_TradeGain()
+	Local a0 = p_Portfolio(g_tr.from)
+	Local b0 = p_Portfolio(g_tr.to)
+	p_TradeSwap()
+	Local a1 = p_Portfolio(g_tr.from)
+	Local b1 = p_Portfolio(g_tr.to)
+	g_tr.gold = -g_tr.gold
+	p_TradeSwap()
+	g_tr.gold = -g_tr.gold
+	Return(a1 - a0, b1 - b0)
+EndFunction
+
+Function p_TradeValid()
+	Local n = 0
+	For Local i = 0 To #SPACES - 1
+		If g_tr.sel[i] = True Then n = n + 1
+	Next
+	If n = 0 Then Return(False)
+	If (g_tr.gold > 0) And (g_p[g_tr.from].gold < g_tr.gold) Then Return(False)
+	If (g_tr.gold < 0) And (g_p[g_tr.to].gold < -g_tr.gold) Then Return(False)
+	Return(True)
+EndFunction
+
+Function p_TradeLikes()
+	If p_TradeValid() = False Then Return(False)
+	Local a, b = p_TradeGain()
+	If (b >= 10) And (b >= a * 0.35) Then Return(True)
+	Return(False)
+EndFunction
+
+Function p_TradeClear(a, b)
+	g_tr.from = a
+	g_tr.to = b
+	g_tr.gold = 0
+	For Local i = 0 To #SPACES - 1
+		g_tr.sel[i] = False
+	Next
+EndFunction
+
+; ---------------------------------------------------------------- saving
+Function p_SaveName()
+	Local d = GetEnv("HOME")
+	If d = "" Then d = GetEnv("USERPROFILE")
+	If d = "" Then Return("hollyrealms.sav")
+	Return(d .. "/hollyrealms.sav")
+EndFunction
+
+Function p_Num(b)
+	If b = True Then Return(1)
+	Return(0)
+EndFunction
+
+Function p_Save(live)
+	Local f = p_SaveName()
+	ExitOnError(False)
+	OpenFile(1, f, #MODE_WRITE)
+	Local err = GetLastError()
+	ExitOnError(True)
+	If err <> 0 Then Return()
+	If live = False
+		WriteLine(1, "HOLLYREALMS-DONE")
+		CloseFile(1)
+		Return()
+	EndIf
+	WriteLine(1, "HOLLYREALMS-1")
+	WriteLine(1, ToString(g_np))
+	For Local i = 0 To g_np - 1
+		Local q = g_p[i]
+		WriteLine(1, ToString(q.hero))
+		WriteLine(1, ToString(p_Num(q.human)))
+		WriteLine(1, ToString(q.gold))
+		WriteLine(1, ToString(q.pos))
+		WriteLine(1, ToString(q.jail))
+		WriteLine(1, ToString(q.pard))
+		WriteLine(1, ToString(p_Num(q.alive)))
+	Next
+	For Local i = 0 To #SPACES - 1
+		WriteLine(1, ToString(g_own[i]))
+		WriteLine(1, ToString(g_lv[i]))
+		WriteLine(1, ToString(p_Num(g_pawn[i])))
+	Next
+	WriteLine(1, ToString(g_cur))
+	WriteLine(1, ToString(g_round))
+	WriteLine(1, ToString(g_limit))
+	WriteLine(1, ToString(g_dragon))
+	WriteLine(1, ToString(g_hoard))
+	CloseFile(1)
+EndFunction
+
+Function p_HasSave()
+	Local f = p_SaveName()
+	If Exists(f) = False Then Return(False)
+	ExitOnError(False)
+	OpenFile(1, f, #MODE_READ)
+	Local err = GetLastError()
+	ExitOnError(True)
+	If err <> 0 Then Return(False)
+	Local head = ReadLine(1)
+	CloseFile(1)
+	If LeftStr(head, 13) = "HOLLYREALMS-1" Then Return(True)
+	Return(False)
+EndFunction
+
+Function p_ReadNum()
+	Return(ToNumber(ReadLine(1)))
+EndFunction
+
+; ---------------------------------------------------------------- game flow
+Function p_Shuffle(d)
+	For Local i = 0 To 11
+		g_deck[d][i] = i
+	Next
+	For Local i = 11 To 1 Step -1
+		Local j = Rnd(i + 1)
+		Local t = g_deck[d][i]
+		g_deck[d][i] = g_deck[d][j]
+		g_deck[d][j] = t
+	Next
+	g_deckpos[d] = 0
+EndFunction
+
+Function p_Blank()
+	For Local i = 0 To #SPACES - 1
+		g_own[i] = -1
+		g_lv[i] = 0
+		g_pawn[i] = False
+		g_ask[i] = -9
+	Next
+	For Local i = 0 To 6
+		g_log[i] = ""
+	Next
+	p_Shuffle(0)
+	p_Shuffle(1)
+	g_dbl = 0
+	g_again = False
+	g_sel = -1
+	g_steps = 0
+	p_TradeClear(0, 0)
+EndFunction
+
+Function p_StartTurn()
+	g_phase = "roll"
+	g_dbl = 0
+	g_again = False
+	g_tried = False
+	g_sel = -1
+	g_wait = 14
+	If g_p[g_cur].human = True Then p_Save(True)
+	g_dirty = True
+EndFunction
+
+Function p_NewGame()
+	g_np = 0
+	g_p = {}
+	For Local i = 0 To 5
+		If g_seat[i] > 0
+			Local hum = False
+			If g_seat[i] = 1 Then hum = True
+			g_p[g_np] = {hero = i, human = hum, gold = #STARTGOLD, pos = 0, jail = 0, pard = 0, alive = True}
+			g_np = g_np + 1
+		EndIf
+	Next
+	p_Blank()
+	g_round = 1
+	g_dragon = 27
+	g_hoard = 50
+	g_cur = Rnd(g_np)
+	g_mode = "play"
+	p_Log("The heroes gather at the Gate. " .. p_Name(g_cur) .. " goes first.")
+	p_StartTurn()
+EndFunction
+
+Function p_Load()
+	p_Blank()
+	OpenFile(1, p_SaveName(), #MODE_READ)
+	Local head = ReadLine(1)
+	g_np = p_ReadNum()
+	g_p = {}
+	For Local i = 0 To g_np - 1
+		Local q = {hero = 0, human = False, gold = 0, pos = 0, jail = 0, pard = 0, alive = False}
+		q.hero = p_ReadNum()
+		If p_ReadNum() = 1 Then q.human = True
+		q.gold = p_ReadNum()
+		q.pos = p_ReadNum()
+		q.jail = p_ReadNum()
+		q.pard = p_ReadNum()
+		If p_ReadNum() = 1 Then q.alive = True
+		g_p[i] = q
+	Next
+	For Local i = 0 To #SPACES - 1
+		g_own[i] = p_ReadNum()
+		g_lv[i] = p_ReadNum()
+		If p_ReadNum() = 1 Then g_pawn[i] = True
+	Next
+	g_cur = p_ReadNum()
+	g_round = p_ReadNum()
+	g_limit = p_ReadNum()
+	g_dragon = p_ReadNum()
+	g_hoard = p_ReadNum()
+	CloseFile(1)
+	g_mode = "play"
+	p_Log("The tale resumes with " .. p_Name(g_cur) .. ".")
+	p_StartTurn()
+EndFunction
+
+Function p_GameOver(q)
+	g_winner = q
+	g_mode = "over"
+	g_dirty = True
+	p_Save(False)
+	p_Snd(8)
+EndFunction
+
+Function p_NextPlayer()
+	Local old = g_cur
+	Repeat
+		g_cur = g_cur + 1
+		If g_cur >= g_np Then g_cur = 0
+	Until g_p[g_cur].alive = True
+	If g_cur <= old
+		g_round = g_round + 1
+		If (g_limit > 0) And (g_round > g_limit)
+			Local best = -1
+			Local bv = -1
+			For Local i = 0 To g_np - 1
+				If g_p[i].alive = True
+					Local v = p_Wealth(i)
+					If v > bv
+						bv = v
+						best = i
+					EndIf
+				EndIf
+			Next
+			g_round = g_limit
+			p_GameOver(best)
+			Return()
+		EndIf
+	EndIf
+	p_StartTurn()
+EndFunction
+
+Function p_Finish()
+	g_phase = "end"
+	g_wait = 16
+	g_dirty = True
+EndFunction
+
+Function p_DragonFlies()
+	Local old = g_dragon
+	Repeat
+		g_dragon = Rnd(#SPACES)
+	Until (p_Ownable(g_dragon) = True) And (g_dragon <> old)
+	p_Snd(7)
+	p_Log("The dragon settles on " .. g_sp[g_dragon][0] .. ". No rent there!")
+EndFunction
+
+Function p_ToDungeon(q)
+	g_p[q].pos = #DUNGEON
+	g_p[q].jail = 1
+	g_again = False
+	p_Snd(3)
+	p_Log(p_Name(q) .. " is thrown in the dungeon.")
+	p_Finish()
+EndFunction
+
+; pay the bank (to = -1, into the Moonwell hoard) or another player
+Function p_Charge(amount, to)
+	Local q = g_p[g_cur]
+	If q.gold < amount
+		g_debt = amount
+		g_debtto = to
+		g_phase = "debt"
+		g_wait = 16
+		g_dirty = True
+		p_Log(p_Name(g_cur) .. " owes " .. amount .. " and has only " .. q.gold .. ".")
+		Return()
+	EndIf
+	q.gold = q.gold - amount
+	If to >= 0
+		g_p[to].gold = g_p[to].gold + amount
+	Else
+		g_hoard = g_hoard + amount
+	EndIf
+	p_Snd(3)
+	p_Finish()
+EndFunction
+
+Function p_AuctionStart(s)
+	g_au.sp = s
+	g_au.bid = 0
+	g_au.who = -1
+	g_au.cur = g_cur
+	For Local i = 0 To g_np - 1
+		g_au.inn[i] = g_p[i].alive
+	Next
+	g_phase = "auction"
+	g_wait = 16
+	p_Log(g_sp[s][0] .. " goes to auction.")
+EndFunction
+
+; after a bid or a pass: close the auction or move to the next bidder
+Function p_AuctionNext()
+	Local n = 0
+	For Local i = 0 To g_np - 1
+		If g_au.inn[i] = True Then n = n + 1
+	Next
+	If (n = 0) Or ((n = 1) And (g_au.who >= 0))
+		If g_au.who >= 0
+			Local w = g_au.who
+			g_p[w].gold = g_p[w].gold - g_au.bid
+			g_own[g_au.sp] = w
+			p_Snd(2)
+			p_Log(p_Name(w) .. " wins " .. g_sp[g_au.sp][0] .. " for " .. g_au.bid .. ".")
+		Else
+			p_Log("No one wants " .. g_sp[g_au.sp][0] .. ".")
+		EndIf
+		p_Finish()
+		Return()
+	EndIf
+	Repeat
+		g_au.cur = g_au.cur + 1
+		If g_au.cur >= g_np Then g_au.cur = 0
+	Until g_au.inn[g_au.cur] = True
+	g_wait = 12
+	g_dirty = True
+EndFunction
+
+Function p_Bid(add)
+	g_au.bid = g_au.bid + add
+	g_au.who = g_au.cur
+	p_Snd(4)
+	p_AuctionNext()
+EndFunction
+
+Function p_Land()
+	Local q = g_p[g_cur]
+	Local s = q.pos
+	Local k = g_sp[s][1]
+	g_dirty = True
+	If p_Ownable(s) = True
+		If g_own[s] = -1
+			g_phase = "buy"
+			g_wait = 18
+			Return()
+		EndIf
+		If g_own[s] = g_cur
+			p_Finish()
+			Return()
+		EndIf
+		If g_dragon = s
+			p_Log("The dragon scared the rent collector off. " .. p_Name(g_cur) .. " stays free.")
+			p_Finish()
+			Return()
+		EndIf
+		Local r = p_Rent(s, g_cur)
+		If r > 0
+			p_Log(p_Name(g_cur) .. " owes " .. p_Name(g_own[s]) .. " " .. r .. " at " .. g_sp[s][0] .. ".")
+			p_Charge(r, g_own[s])
+		Else
+			p_Log(g_sp[s][0] .. " is pawned: no rent.")
+			p_Finish()
+		EndIf
+	ElseIf k = #K_TAX
+		p_Log(p_Name(g_cur) .. " pays the " .. g_sp[s][0] .. ": " .. g_sp[s][3] .. ".")
+		p_Charge(g_sp[s][3], -1)
+	ElseIf k = #K_CARD
+		Local d = g_sp[s][2]
+		If g_deckpos[d] > 11 Then p_Shuffle(d)
+		g_cardkind = d
+		g_cardno = g_deck[d][g_deckpos[d]]
+		g_deckpos[d] = g_deckpos[d] + 1
+		g_phase = "card"
+		g_wait = 60
+		p_Snd(6)
+	ElseIf s = 18
+		If g_hoard > 0
+			q.gold = q.gold + g_hoard
+			p_Snd(2)
+			p_Log(p_Name(g_cur) .. " finds " .. g_hoard .. " gold in the Moonwell.")
+			g_hoard = 0
+		EndIf
+		p_Finish()
+	ElseIf s = 27
+		p_ToDungeon(g_cur)
+	Else
+		p_Finish()
+	EndIf
+EndFunction
+
+Function p_Go(n, dir)
+	g_steps = n
+	g_dir = dir
+	g_ticks = 0
+	g_phase = "move"
+	g_dirty = True
+	If n = 0 Then p_Land()
+EndFunction
+
+Function p_GateGold()
+	Local q = g_p[g_cur]
+	Local n = #GATEGOLD
+	If q.hero = #H_ELF Then n = n + 40
+	q.gold = q.gold + n
+	p_Snd(2)
+	p_Log(p_Name(g_cur) .. " passes the Gate and collects " .. n .. ".")
+EndFunction
+
+Function p_CardApply()
+	Local c = g_cards[g_cardkind][g_cardno]
+	Local typ = c[1]
+	Local v = c[2]
+	Local q = g_p[g_cur]
+	If typ = "gold"
+		If v > 0
+			If q.hero = #H_WIZARD Then v = Int(v * 1.5)
+			q.gold = q.gold + v
+			p_Snd(2)
+			p_Log(p_Name(g_cur) .. " gains " .. v .. ".")
+			p_Finish()
+		Else
+			p_Log(p_Name(g_cur) .. " loses " .. -v .. ".")
+			p_Charge(-v, -1)
+		EndIf
+	ElseIf typ = "goto"
+		p_Go(Mod(v - q.pos + #SPACES, #SPACES), 1)
+	ElseIf typ = "back"
+		p_Go(v, -1)
+	ElseIf typ = "portal"
+		Local n = 1
+		While g_sp[Mod(q.pos + n, #SPACES)][1] <> #K_PORTAL
+			n = n + 1
+		Wend
+		p_Go(n, 1)
+	ElseIf typ = "dungeon"
+		p_ToDungeon(g_cur)
+	ElseIf typ = "pardon"
+		q.pard = q.pard + 1
+		p_Log(p_Name(g_cur) .. " tucks away a royal pardon.")
+		p_Finish()
+	ElseIf typ = "tribute"
+		Local sum = 0
+		For Local i = 0 To g_np - 1
+			If (i <> g_cur) And (g_p[i].alive = True)
+				Local t = Min(v, g_p[i].gold)
+				g_p[i].gold = g_p[i].gold - t
+				sum = sum + t
+			EndIf
+		Next
+		q.gold = q.gold + sum
+		p_Snd(2)
+		p_Log(p_Name(g_cur) .. " collects " .. sum .. " in tribute.")
+		p_Finish()
+	ElseIf typ = "repair"
+		Local cost = 0
+		For Local i = 0 To #SPACES - 1
+			If g_own[i] = g_cur Then cost = cost + g_lv[i] * v
+		Next
+		If cost > 0
+			p_Log(p_Name(g_cur) .. " pays " .. cost .. " for repairs.")
+			p_Charge(cost, -1)
+		Else
+			p_Finish()
+		EndIf
+	Else
+		p_DragonFlies()
+		p_Finish()
+	EndIf
+EndFunction
+
+Function p_Rolled()
+	Local q = g_p[g_cur]
+	Local dbl = False
+	If g_d1 = g_d2 Then dbl = True
+	If q.jail > 0
+		g_again = False
+		If dbl = True
+			q.jail = 0
+			p_Log(p_Name(g_cur) .. " rolls doubles and slips out of the dungeon!")
+			p_Go(g_d1 + g_d2, 1)
+			Return()
+		EndIf
+		q.jail = q.jail + 1
+		If q.jail > 3
+			q.jail = 0
+			p_Log("The jailer gives up on " .. p_Name(g_cur) .. ". Free from next turn.")
+		Else
+			p_Log(p_Name(g_cur) .. " stays locked up.")
+		EndIf
+		p_Finish()
+		Return()
+	EndIf
+	g_again = dbl
+	If dbl = True
+		g_dbl = g_dbl + 1
+		If g_dbl = 3
+			p_Log("Three doubles in a row! Witchcraft!")
+			p_ToDungeon(g_cur)
+			Return()
+		EndIf
+		p_DragonFlies()
+	EndIf
+	p_Go(g_d1 + g_d2, 1)
+EndFunction
+
+Function p_Bankrupt()
+	Local q = g_p[g_cur]
+	For Local i = 0 To #SPACES - 1
+		If g_own[i] = g_cur
+			While g_lv[i] > 0
+				q.gold = q.gold + p_RazeGain(i)
+				g_lv[i] = g_lv[i] - 1
+			Wend
+			g_own[i] = g_debtto
+			If g_debtto = -1 Then g_pawn[i] = False
+		EndIf
+	Next
+	If g_debtto >= 0
+		g_p[g_debtto].gold = g_p[g_debtto].gold + q.gold
+		g_p[g_debtto].pard = g_p[g_debtto].pard + q.pard
+	EndIf
+	q.gold = 0
+	q.pard = 0
+	q.alive = False
+	p_Log(p_Name(g_cur) .. " is ruined and leaves the realms.")
+	Local n = 0
+	Local last = 0
+	For Local i = 0 To g_np - 1
+		If g_p[i].alive = True
+			n = n + 1
+			last = i
+		EndIf
+	Next
+	If n = 1
+		p_GameOver(last)
+	Else
+		p_NextPlayer()
+	EndIf
+EndFunction
+
+Function p_TradeAnswer(yes)
+	If yes = True
+		p_TradeSwap()
+		p_Snd(2)
+		p_Log(p_Name(g_tr.from) .. " and " .. p_Name(g_tr.to) .. " shake hands on a trade.")
+	Else
+		p_Log(p_Name(g_tr.to) .. " turns down the trade.")
+	EndIf
+	g_phase = g_ret
+	g_wait = 14
+	g_dirty = True
+EndFunction
+
+Function p_NextPartner()
+	Local t = g_tr.to
+	Repeat
+		t = t + 1
+		If t >= g_np Then t = 0
+	Until (t <> g_cur) And (g_p[t].alive = True)
+	p_TradeClear(g_cur, t)
+EndFunction
+
+; every button press and computer decision ends up here
+Function p_Do(act)
+	g_dirty = True
+	Local q = 0
+	If g_mode = "play" Then q = g_p[g_cur]
+	If act = "roll"
+		g_phase = "dice"
+		g_ticks = 16
+		g_sel = -1
+		p_Snd(1)
+	ElseIf act = "ransom"
+		If q.hero = #H_KNIGHT
+			p_Log(p_Name(g_cur) .. " gives his word and walks free.")
+		Else
+			q.gold = q.gold - #RANSOM
+			g_hoard = g_hoard + #RANSOM
+			p_Log(p_Name(g_cur) .. " pays the ransom.")
+			p_Snd(3)
+		EndIf
+		q.jail = 0
+		g_wait = 12
+	ElseIf act = "pardon"
+		q.pard = q.pard - 1
+		q.jail = 0
+		p_Log(p_Name(g_cur) .. " shows a royal pardon.")
+		g_wait = 12
+	ElseIf act = "buy"
+		q.gold = q.gold - g_sp[q.pos][3]
+		g_own[q.pos] = g_cur
+		p_Snd(2)
+		p_Log(p_Name(g_cur) .. " claims " .. g_sp[q.pos][0] .. " for " .. g_sp[q.pos][3] .. ".")
+		p_Finish()
+	ElseIf act = "auction"
+		p_AuctionStart(q.pos)
+	ElseIf act = "bid10"
+		p_Bid(10)
+	ElseIf act = "bid50"
+		p_Bid(50)
+	ElseIf act = "bid100"
+		p_Bid(100)
+	ElseIf act = "pass"
+		g_au.inn[g_au.cur] = False
+		p_AuctionNext()
+	ElseIf act = "card"
+		p_CardApply()
+	ElseIf act = "settle"
+		p_Charge(g_debt, g_debtto)
+	ElseIf act = "ruin"
+		p_Bankrupt()
+	ElseIf act = "endturn"
+		g_sel = -1
+		If (g_again = True) And (q.jail = 0)
+			g_phase = "roll"
+			g_wait = 14
+		Else
+			p_NextPlayer()
+		EndIf
+	ElseIf act = "manage"
+		g_ret = g_phase
+		g_phase = "manage"
+		g_sel = -1
+	ElseIf act = "up"
+		p_Up(g_cur, g_sel)
+	ElseIf act = "down"
+		p_Down(g_cur, g_sel)
+	ElseIf act = "pawn"
+		p_Pawn(g_cur, g_sel)
+	ElseIf act = "redeem"
+		p_Redeem(g_cur, g_sel)
+	ElseIf act = "done"
+		g_phase = g_ret
+		g_sel = -1
+	ElseIf act = "trade"
+		g_ret = g_phase
+		g_phase = "trade"
+		g_sel = -1
+		g_tr.to = g_cur
+		p_NextPartner()
+	ElseIf act = "partner"
+		p_NextPartner()
+	ElseIf act = "g+10"
+		g_tr.gold = g_tr.gold + 10
+	ElseIf act = "g+50"
+		g_tr.gold = g_tr.gold + 50
+	ElseIf act = "g-10"
+		g_tr.gold = g_tr.gold - 10
+	ElseIf act = "g-50"
+		g_tr.gold = g_tr.gold - 50
+	ElseIf act = "offer"
+		g_phase = "tradeask"
+		g_wait = 24
+	ElseIf act = "accept"
+		p_TradeAnswer(True)
+	ElseIf act = "decline"
+		p_TradeAnswer(False)
+	ElseIf act = "close"
+		g_sel = -1
+	ElseIf act = "start"
+		p_NewGame()
+	ElseIf act = "load"
+		p_Load()
+	ElseIf act = "limit"
+		If g_limit = 25
+			g_limit = 40
+		ElseIf g_limit = 40
+			g_limit = 0
+		Else
+			g_limit = 25
+		EndIf
+	ElseIf LeftStr(act, 4) = "seat"
+		Local n = ToNumber(MidStr(act, 4, 1))
+		g_seat[n] = Mod(g_seat[n] + 1, 3)
+	ElseIf act = "rules"
+		g_from = g_mode
+		g_mode = "rules"
+	ElseIf act = "back"
+		g_mode = g_from
+	ElseIf act = "title"
+		g_mode = "title"
+		g_canload = p_HasSave()
+	ElseIf act = "sound"
+		If g_sound = True
+			g_sound = False
+		Else
+			g_sound = True
+		EndIf
+	ElseIf act = "fast"
+		If g_fast = True
+			g_fast = False
+		Else
+			g_fast = True
+		EndIf
+	ElseIf act = "exit"
+		End
+	EndIf
+EndFunction
+
+; ---------------------------------------------------------------- computer players
+; who has to decide right now?
+Function p_Decider()
+	If g_phase = "auction" Then Return(g_au.cur)
+	If g_phase = "tradeask" Then Return(g_tr.to)
+	Return(g_cur)
+EndFunction
+
+; what is space s worth to player q?
+Function p_Worth(q, s)
+	Local a = p_Portfolio(q)
+	Local old = g_own[s]
+	g_own[s] = q
+	Local b = p_Portfolio(q)
+	g_own[s] = old
+	Return(b - a)
+EndFunction
+
+Function p_AIBuild(q)
+	Local busy = True
+	While busy = True
+		busy = False
+		For Local i = #SPACES - 1 To 0 Step -1
+			If (g_own[i] = q) And (g_pawn[i] = True) And (g_p[q].gold - p_RedeemCost(i) > 200)
+				p_Redeem(q, i)
+				busy = True
+			EndIf
+		Next
+		For Local i = #SPACES - 1 To 0 Step -1
+			If p_CanUp(q, i) = True
+				If g_p[q].gold - p_BuildCost(q, i) > 140
+					p_Up(q, i)
+					busy = True
+				EndIf
+			EndIf
+		Next
+	Wend
+EndFunction
+
+; look for a trade worth proposing; fills g_tr and returns True if found
+Function p_AITrade(q)
+	For Local s = 0 To #SPACES - 1
+		Local o = g_own[s]
+		If (g_sp[s][1] = #K_REALM) And (o >= 0) And (o <> q) And (g_round - g_ask[s] >= 4)
+			Local grp = g_sp[s][2]
+			If (p_CountGrp(q, grp) > 0) And (p_Built(s) = False)
+				g_ask[s] = g_round
+				; plain gold first, generous to humans since they cannot be sure of a bot's bluff
+				p_TradeClear(q, o)
+				g_tr.sel[s] = True
+				For Local m = 2 To 6
+					g_tr.gold = Int(g_sp[s][3] * m / 20) * 10
+					If g_p[q].gold - g_tr.gold >= 80
+						Local a, b = p_TradeGain()
+						If (a > 0) And (p_TradeLikes() = True) Then Return(True)
+					EndIf
+				Next
+				; then swap something, with a little gold either way
+				For Local t = 0 To #SPACES - 1
+					If (g_own[t] = q) And (p_Built(t) = False)
+						Local same = False
+						If (g_sp[t][1] = #K_REALM) And (g_sp[t][2] = grp) Then same = True
+						If same = False
+							p_TradeClear(q, o)
+							g_tr.sel[s] = True
+							g_tr.sel[t] = True
+							For Local m = 0 To 3
+								g_tr.gold = m * 50
+								If g_p[q].gold - g_tr.gold >= 80
+									Local a, b = p_TradeGain()
+									If (a > 0) And (p_TradeLikes() = True) Then Return(True)
+								EndIf
+							Next
+						EndIf
+					EndIf
+				Next
+			EndIf
+		EndIf
+	Next
+	Return(False)
+EndFunction
+
+; raise money one step at a time
+Function p_AIDebt()
+	Local q = g_p[g_cur]
+	If q.gold >= g_debt
+		p_Do("settle")
+		Return()
+	EndIf
+	For Local i = 0 To #SPACES - 1
+		If g_own[i] = g_cur
+			Local lone = True
+			If g_sp[i][1] = #K_REALM
+				If p_CountGrp(g_cur, g_sp[i][2]) > 1 Then lone = False
+			EndIf
+			If (lone = True) And (p_CanPawn(g_cur, i) = True)
+				p_Pawn(g_cur, i)
+				Return()
+			EndIf
+		EndIf
+	Next
+	For Local i = 0 To #SPACES - 1
+		If p_CanPawn(g_cur, i) = True
+			p_Pawn(g_cur, i)
+			Return()
+		EndIf
+		If p_CanDown(g_cur, i) = True
+			p_Down(g_cur, i)
+			Return()
+		EndIf
+	Next
+	p_Do("ruin")
+EndFunction
+
+Function p_AI()
+	Local q = g_p[g_cur]
+	If g_phase = "roll"
+		If q.jail > 0
+			If q.hero = #H_KNIGHT
+				p_Do("ransom")
+				Return()
+			ElseIf q.pard > 0
+				p_Do("pardon")
+				Return()
+			ElseIf q.gold > 400
+				p_Do("ransom")
+				Return()
+			EndIf
+		EndIf
+		p_Do("roll")
+	ElseIf g_phase = "buy"
+		Local price = g_sp[q.pos][3]
+		If (q.gold - price >= 40) Or ((q.gold >= price) And (p_Worth(g_cur, q.pos) > price * 1.5))
+			p_Do("buy")
+		Else
+			p_Do("auction")
+		EndIf
+	ElseIf g_phase = "auction"
+		Local me = g_au.cur
+		Local top = Min(g_p[me].gold - 20, p_Worth(me, g_au.sp) * (0.8 + me * 0.03))
+		If g_au.bid + 60 <= top * 0.6
+			p_Do("bid50")
+		ElseIf g_au.bid + 10 <= top
+			p_Do("bid10")
+		Else
+			p_Do("pass")
+		EndIf
+	ElseIf g_phase = "card"
+		p_Do("card")
+	ElseIf g_phase = "debt"
+		g_wait = 10
+		p_AIDebt()
+	ElseIf g_phase = "tradeask"
+		p_TradeAnswer(p_TradeLikes())
+	ElseIf g_phase = "end"
+		If g_tried = False
+			g_tried = True
+			p_AIBuild(g_cur)
+			If p_AITrade(g_cur) = True
+				g_ret = "end"
+				p_Do("offer")
+				p_Log(p_Name(g_cur) .. " proposes a trade to " .. p_Name(g_tr.to) .. ".")
+				Return()
+			EndIf
+			g_wait = 12
+		Else
+			p_AIBuild(g_cur)
+			p_Do("endturn")
+		EndIf
+	EndIf
+EndFunction
+
+; ---------------------------------------------------------------- screens
+Function p_Dialog()
+	DisplayBrush(3, 172, 262)
+EndFunction
+
+Function p_Row(y, a, b, col)
+	p_Text(2, 212, y, a, col, 0)
+	p_Text(2, 584, y, b, col, 2)
+EndFunction
+
+; title deed in the middle of the board
+Function p_DrawDeed(s)
+	p_Dialog()
+	Local k = g_sp[s][1]
+	Local band = $4C5357
+	Local sub = "Portal"
+	If k = #K_REALM
+		band = g_grpcol[g_sp[s][2]]
+		sub = "Realm of the " .. g_grpname[g_sp[s][2]]
+	ElseIf k = #K_GUILD
+		sub = "Guild"
+	EndIf
+	Box(196, 286, 404, 6, band)
+	p_Text(5, 398, 300, g_sp[s][0], #C_INK, 1)
+	p_Text(2, 398, 334, sub, #C_BROWN, 1)
+	Local y = 364
+	If k = #K_REALM
+		p_Row(y, "Rent, bare land", ToString(p_RentAt(s, 0, False)), #C_INK)
+		p_Row(y + 21, "Rent with the whole set", ToString(p_RentAt(s, 0, True)), #C_INK)
+		p_Row(y + 42, "One tower", ToString(p_RentAt(s, 1, True)), #C_INK)
+		p_Row(y + 63, "Two towers", ToString(p_RentAt(s, 2, True)), #C_INK)
+		p_Row(y + 84, "Three towers", ToString(p_RentAt(s, 3, True)), #C_INK)
+		p_Row(y + 105, "Castle", ToString(p_RentAt(s, 4, True)), #C_INK)
+		p_Row(y + 134, "Each tower or castle costs", ToString(g_grpcost[g_sp[s][2]]), #C_BROWN)
+	ElseIf k = #K_PORTAL
+		p_Row(y, "Rent with one portal", "25", #C_INK)
+		p_Row(y + 21, "Two portals", "50", #C_INK)
+		p_Row(y + 42, "Three portals", "100", #C_INK)
+		p_Row(y + 63, "All four portals", "200", #C_INK)
+	Else
+		p_Row(y, "Rent with one guild", "4 x the dice", #C_INK)
+		p_Row(y + 21, "Both guilds", "10 x the dice", #C_INK)
+	EndIf
+	p_Row(y + 155, "Price", ToString(g_sp[s][3]), #C_BROWN)
+	p_Row(y + 176, "Pawn value / cost to redeem", p_PawnValue(s) .. " / " .. p_RedeemCost(s), #C_BROWN)
+	Local note = "Unclaimed"
+	If g_own[s] >= 0 Then note = "Held by " .. p_Name(g_own[s])
+	If g_pawn[s] = True Then note = note .. ", pawned"
+	If g_dragon = s Then note = note .. ". The dragon is here: no rent!"
+	p_Text(3, 398, 578, note, #C_INK, 1)
+EndFunction
+
+; list one side of a trade; returns nothing
+Function p_TradeSide(x, q, gold)
+	DisplayBrush(20 + g_p[q].hero, x, 322)
+	p_Text(3, x + 40, 322, p_Name(q), #C_INK, 0)
+	p_Text(1, x + 40, 341, "gives", #C_BROWN, 0)
+	Local y = 366
+	Local n = 0
+	For Local i = 0 To #SPACES - 1
+		If (g_tr.sel[i] = True) And (g_own[i] = q)
+			n = n + 1
+			If n < 9
+				If g_sp[i][1] = #K_REALM Then Box(x, y + 3, 10, 10, g_grpcol[g_sp[i][2]])
+				p_Text(2, x + 16, y, g_sp[i][0], #C_INK, 0)
+				y = y + 20
+			EndIf
+		EndIf
+	Next
+	If n > 8 Then p_Text(1, x + 16, y, "and " .. (n - 8) .. " more", #C_BROWN, 0)
+	If gold > 0 Then p_Text(4, x, 548, gold .. " gold", #C_BROWN, 0)
+	If (n = 0) And (gold <= 0) Then p_Text(2, x, 366, "nothing yet", #C_BROWN, 0)
+EndFunction
+
+Function p_DrawTrade()
+	p_Dialog()
+	p_Text(5, 398, 282, "Trade", #C_INK, 1)
+	p_TradeSide(204, g_tr.from, g_tr.gold)
+	Box(396, 326, 2, 246, $C9A873)
+	p_TradeSide(414, g_tr.to, -g_tr.gold)
+	If g_phase = "trade"
+		p_Text(1, 398, 586, "Click realms on the board to add or remove them.", #C_BROWN, 1)
+		p_Text(1, 398, 602, "Sets with towers on them cannot be traded.", #C_BROWN, 1)
+	Else
+		p_Text(2, 398, 590, p_Name(g_tr.to) .. ", do you accept?", #C_BROWN, 1)
+	EndIf
+EndFunction
+
+Function p_DrawCard()
+	p_Dialog()
+	Local c = g_cards[g_cardkind][g_cardno]
+	Local ttl = "Quest"
+	Local col = $1F5663
+	If g_cardkind = 1
+		ttl = "Omen"
+		col = $5A2A86
+	EndIf
+	Box(196, 286, 404, 60, col)
+	p_Text(5, 398, 300, ttl, #C_CREAM, 1)
+	p_Wrap(4, 398, 390, 370, c[0], #C_INK, 1, 32)
+	p_Text(2, 398, 590, "Drawn by " .. p_Name(g_cur), #C_BROWN, 1)
+EndFunction
+
+Function p_DrawAuction()
+	p_DrawDeed(g_au.sp)
+	Box(196, 492, 404, 136, $EBD7AE)
+	Local t = "No bids yet"
+	If g_au.who >= 0 Then t = p_Name(g_au.who) .. " bids " .. g_au.bid
+	p_Text(5, 398, 514, t, $A3282A, 1)
+	p_Text(2, 398, 554, "List price " .. g_sp[g_au.sp][3] .. ". " .. p_Name(g_au.cur) .. " to bid or pass.", #C_INK, 1)
+	Local x = 212
+	For Local i = 0 To g_np - 1
+		If g_au.inn[i] = True
+			DisplayBrush(20 + g_p[i].hero, x, 582)
+			x = x + 42
+		EndIf
+	Next
+EndFunction
+
+Function p_DrawBoard()
+	DisplayBrush(1, 0, 0)
+	Local seen = {}
+	For Local i = 0 To #SPACES - 1
+		seen[i] = 0
+		Local x, y, w, h = p_Cell(i)
+		If g_own[i] >= 0
+			p_Frame(x + 1, y + 1, w - 2, h - 2, 4, g_hcol[g_p[g_own[i]].hero])
+			Local ax = x
+			Local ay = y + 44
+			If w > h
+				ay = y + 50
+			Else
+				ax = x + 7
+			EndIf
+			If i > 27 Then ax = x + 56
+			If g_lv[i] = 4
+				DisplayBrush(6, ax + 14, ay - 6)
+			Else
+				For Local k = 1 To g_lv[i]
+					DisplayBrush(5, ax + 5 + (k - 1) * 15, ay)
+				Next
+			EndIf
+			If g_pawn[i] = True
+				Box(ax + 3, ay, 50, 16, #C_NIGHT)
+				p_Text(1, ax + 28, ay, "pawned", #C_CREAM, 1)
+			EndIf
+		EndIf
+	Next
+	; highlight what can be clicked
+	If (g_phase = "manage") Or (g_phase = "trade")
+		For Local i = 0 To #SPACES - 1
+			Local x, y, w, h = p_Cell(i)
+			If (g_phase = "trade") And (g_tr.sel[i] = True) Then p_Frame(x + 5, y + 5, w - 10, h - 10, 4, #C_GOLD)
+		Next
+	EndIf
+	If (g_sel >= 0)
+		Local x, y, w, h = p_Cell(g_sel)
+		p_Frame(x + 5, y + 5, w - 10, h - 10, 4, #C_GOLD)
+	EndIf
+	For Local i = 0 To g_np - 1
+		If g_p[i].alive = True
+			Local s = g_p[i].pos
+			Local x, y, w, h = p_Cell(s)
+			Local n = seen[s]
+			seen[s] = n + 1
+			If (w > h) And (s > 27)
+				DisplayBrush(20 + g_p[i].hero, x + 74 - Mod(n, 3) * 34, y + 3 + Int(n / 3) * 32)
+			ElseIf w > h
+				DisplayBrush(20 + g_p[i].hero, x + 4 + Mod(n, 3) * 34, y + 3 + Int(n / 3) * 32)
+			ElseIf w = h
+				DisplayBrush(20 + g_p[i].hero, x + 5 + Mod(n, 3) * 34, y + 8 + Int(n / 3) * 36)
+			Else
+				DisplayBrush(20 + g_p[i].hero, x + 2 + Mod(n, 2) * 34, y + 3 + Int(n / 2) * 33)
+			EndIf
+		EndIf
+	Next
+	; the dragon perches on the inner edge of its space
+	Local x, y, w, h = p_Cell(g_dragon)
+	Local dx = x + 12
+	Local dy = y + 12
+	If g_dragon = 27
+		dx = 668
+		dy = 84
+	ElseIf g_dragon < 9
+		dy = y - 44
+	ElseIf g_dragon < 18
+		dx = x + w - 4
+	ElseIf g_dragon < 27
+		dy = y + h - 4
+	Else
+		dx = x - 44
+	EndIf
+	DisplayBrush(4, dx, dy)
+EndFunction
+
+Function p_DrawPlayers()
+	Box(800, 0, 480, 800, #C_NIGHT)
+	For Local i = 0 To g_np - 1
+		Local q = g_p[i]
+		Local y = 6 + i * 66
+		Local back = #C_SLATE
+		If (g_mode = "play") And (i = p_Decider()) And (q.alive = True) Then back = $2F5866
+		Box(808, y, 464, 62, back)
+		Box(808, y, 6, 62, g_hcol[q.hero])
+		DisplayBrush(20 + q.hero, 822, y + 14)
+		p_Text(3, 866, y + 7, g_hname[q.hero], #C_CREAM, 0)
+		Local kind = "computer"
+		If q.human = True Then kind = "human"
+		p_Text(1, 866, y + 31, g_hclass[q.hero] .. ", " .. kind, #C_DIM, 0)
+		If q.alive = True
+			p_Text(4, 1262, y + 6, ToString(q.gold), #C_GOLD, 2)
+			Local note = ""
+			If q.pard > 0 Then note = "pardon x" .. q.pard
+			If q.jail > 0 Then note = "in the dungeon"
+			p_Text(1, 1262, y + 36, note, #C_DIM, 2)
+			; one pip per realm held, coloured by set; then portals and guilds
+			Local x = 1024
+			For Local s = 0 To #SPACES - 1
+				If (g_sp[s][1] = #K_REALM) And (g_own[s] = i)
+					Box(x, y + 12, 7, 16, g_grpcol[g_sp[s][2]])
+					If g_pawn[s] = True Then Box(x + 1, y + 13, 5, 9, #C_NIGHT)
+					x = x + 8
+				EndIf
+			Next
+			Local np = p_CountKind(i, #K_PORTAL)
+			Local ng = p_CountKind(i, #K_GUILD)
+			p_Text(1, 1024, y + 36, "Portals " .. np .. ", guilds " .. ng, #C_DIM, 0)
+		Else
+			p_Text(3, 1262, y + 20, "ruined", #C_DIM, 2)
+		EndIf
+	Next
+	Local rt = "Round " .. g_round
+	If g_limit > 0 Then rt = rt .. " of " .. g_limit
+	p_Text(3, 808, 410, rt, #C_CREAM, 0)
+	p_Text(1, 808, 430, "Moonwell hoard: " .. g_hoard, #C_GOLD, 0)
+	For Local i = 0 To 6
+		Local col = #C_DIM
+		If i > 4 Then col = #C_CREAM
+		p_Text(1, 808, 456 + i * 19, g_log[i], col, 0)
+	Next
+EndFunction
+
+; lay out up to eight action buttons in two columns
+Function p_Act(label, act, style)
+	Local n = g_nacts
+	g_nacts = g_nacts + 1
+	p_Btn(808 + Mod(n, 2) * 234, 598 + Int(n / 2) * 50, 230, 46, label, act, style)
+EndFunction
+
+Function p_DrawActions()
+	g_nacts = 0
+	Local d = p_Decider()
+	Local q = g_p[d]
+	If (g_phase = "dice") Or (g_phase = "move") Then Return()
+	If q.human = False
+		p_Text(3, 1040, 640, p_Name(d) .. " is thinking...", #C_DIM, 1)
+		Return()
+	EndIf
+	If g_phase = "roll"
+		If q.jail > 0
+			If q.hero = #H_KNIGHT
+				p_Act("Give your word", "ransom", 1)
+			ElseIf q.gold >= #RANSOM
+				p_Act("Pay ransom, " .. #RANSOM, "ransom", 1)
+			EndIf
+			If q.pard > 0 Then p_Act("Use a pardon", "pardon", 1)
+			p_Act("Try for doubles", "roll", 0)
+		Else
+			p_Act("Roll the dice", "roll", 1)
+		EndIf
+		p_Act("Manage realms", "manage", 0)
+		p_Act("Trade", "trade", 0)
+	ElseIf g_phase = "buy"
+		If q.gold >= g_sp[q.pos][3] Then p_Act("Claim it for " .. g_sp[q.pos][3], "buy", 1)
+		p_Act("Send to auction", "auction", 0)
+	ElseIf g_phase = "auction"
+		If q.gold >= g_au.bid + 10 Then p_Act("Bid " .. (g_au.bid + 10), "bid10", 1)
+		If q.gold >= g_au.bid + 50 Then p_Act("Bid " .. (g_au.bid + 50), "bid50", 0)
+		If q.gold >= g_au.bid + 100 Then p_Act("Bid " .. (g_au.bid + 100), "bid100", 0)
+		p_Act("Pass", "pass", 0)
+	ElseIf g_phase = "card"
+		p_Act("So be it", "card", 1)
+	ElseIf g_phase = "debt"
+		If q.gold >= g_debt
+			p_Act("Pay the " .. g_debt, "settle", 1)
+		Else
+			p_Act("Raise gold", "manage", 1)
+			p_Act("Accept ruin", "ruin", 0)
+		EndIf
+	ElseIf g_phase = "end"
+		If (g_again = True) And (q.jail = 0)
+			p_Act("Doubles! Go again", "endturn", 1)
+		Else
+			p_Act("End turn", "endturn", 1)
+		EndIf
+		p_Act("Manage realms", "manage", 0)
+		p_Act("Trade", "trade", 0)
+	ElseIf g_phase = "manage"
+		If g_sel >= 0
+			If p_CanUp(d, g_sel) = True Then p_Act("Build, " .. p_BuildCost(d, g_sel), "up", 1)
+			If p_CanDown(d, g_sel) = True Then p_Act("Tear down, +" .. p_RazeGain(g_sel), "down", 0)
+			If p_CanPawn(d, g_sel) = True Then p_Act("Pawn, +" .. p_PawnValue(g_sel), "pawn", 0)
+			If p_CanRedeem(d, g_sel) = True Then p_Act("Redeem, " .. p_RedeemCost(g_sel), "redeem", 1)
+		EndIf
+		p_Act("Done", "done", 0)
+	ElseIf g_phase = "trade"
+		p_Act("Change partner", "partner", 0)
+		If p_TradeValid() = True Then p_Act("Make the offer", "offer", 1)
+		p_Act("Gold +10", "g+10", 0)
+		p_Act("Gold +50", "g+50", 0)
+		p_Act("Gold -10", "g-10", 0)
+		p_Act("Gold -50", "g-50", 0)
+		p_Act("Cancel", "done", 0)
+	ElseIf g_phase = "tradeask"
+		p_Act("Accept", "accept", 1)
+		p_Act("Decline", "decline", 0)
+	EndIf
+EndFunction
+
+Function p_DrawPlay()
+	p_DrawBoard()
+	p_DrawPlayers()
+	If g_phase = "auction"
+		p_DrawAuction()
+	ElseIf (g_phase = "trade") Or (g_phase = "tradeask")
+		p_DrawTrade()
+	ElseIf g_phase = "card"
+		p_DrawCard()
+	ElseIf g_phase = "buy"
+		p_DrawDeed(g_p[g_cur].pos)
+	ElseIf g_sel >= 0
+		p_DrawDeed(g_sel)
+	ElseIf (g_phase = "manage") Or (g_phase = "debt")
+		p_Dialog()
+		If g_phase = "debt"
+			p_Text(5, 398, 330, "A debt to settle", #C_INK, 1)
+			p_Wrap(4, 398, 390, 360, p_Name(g_cur) .. " owes " .. g_debt .. " and holds " .. g_p[g_cur].gold .. ". Pawn realms or tear down towers to raise the rest.", #C_INK, 1, 30)
+		Else
+			p_Text(5, 398, 330, "Manage realms", #C_INK, 1)
+			p_Wrap(4, 398, 390, 360, "Click one of your spaces on the board to build, tear down, pawn or redeem. Own a whole set to build on it.", #C_INK, 1, 30)
+		EndIf
+	Else
+		DisplayBrush(10 + g_d1, 322, 596)
+		DisplayBrush(10 + g_d2, 406, 596)
+	EndIf
+	; small controls beside the round counter
+	Local sn = "Sound: on"
+	If g_sound = False Then sn = "Sound: off"
+	Local fs = "Speed: normal"
+	If g_fast = True Then fs = "Speed: fast"
+	p_DrawActions()
+	p_Btn(964, 412, 98, 28, fs, "fast", 2)
+	p_Btn(1066, 412, 80, 28, sn, "sound", 2)
+	p_Btn(1150, 412, 58, 28, "Rules", "rules", 2)
+	p_Btn(1212, 412, 58, 28, "Menu", "title", 2)
+EndFunction
+
+Function p_DrawTitle()
+	DisplayBrush(2, 0, 0)
+	p_Text(6, 643, 43, "HollyRealms", #C_NIGHT, 1)
+	p_Text(6, 640, 40, "HollyRealms", $FFE2A8, 1)
+	p_Text(4, 640, 142, "Claim the land. Raise castles. Mind the dragon.", #C_CREAM, 1)
+	Local n = 0
+	For Local i = 0 To 5
+		Local x = 130 + Mod(i, 3) * 345
+		Local y = 196 + Int(i / 3) * 204
+		Local back = #C_SLATE
+		If g_seat[i] = 0 Then back = $101E24
+		Box(x, y, 330, 190, back)
+		Box(x, y, 330, 5, g_hcol[i])
+		DisplayBrush(30 + i, x + 14, y + 20)
+		p_Text(4, x + 124, y + 18, g_hname[i], #C_CREAM, 0)
+		p_Text(2, x + 124, y + 44, g_hclass[i], #C_GOLD, 0)
+		p_Wrap(1, x + 124, y + 66, 196, g_hperk[i], #C_DIM, 0, 17)
+		Local lab = "Empty seat"
+		Local sty = 2
+		If g_seat[i] = 1
+			lab = "Human"
+			sty = 1
+		ElseIf g_seat[i] = 2
+			lab = "Computer"
+			sty = 0
+		EndIf
+		If g_seat[i] > 0 Then n = n + 1
+		p_Btn(x + 14, y + 134, 302, 44, lab, "seat" .. i, sty)
+	Next
+	Local lt = "Length: 40 rounds"
+	If g_limit = 25 Then lt = "Length: 25 rounds"
+	If g_limit = 0 Then lt = "Length: last one standing"
+	p_Btn(130, 630, 330, 50, lt, "limit", 0)
+	If n > 1
+		p_Btn(475, 630, 330, 50, "Begin", "start", 1)
+	Else
+		p_Text(2, 640, 645, "Fill at least two seats", #C_CREAM, 1)
+	EndIf
+	If g_canload = True Then p_Btn(820, 630, 330, 50, "Continue saved game", "load", 0)
+	p_Btn(475, 694, 160, 44, "Rules", "rules", 0)
+	p_Btn(645, 694, 160, 44, "Quit", "exit", 0)
+EndFunction
+
+Function p_DrawRules()
+	Box(0, 0, 1280, 800, #C_NIGHT)
+	p_Text(5, 640, 30, "How to rule", $FFE2A8, 1)
+	Local t = {
+		"Roll and travel clockwise. Each time you pass the Gate you collect 200 gold.",
+		"Land on an unclaimed realm, portal or guild and you may claim it. If you don't, it goes to auction and anyone can bid.",
+		"Land on a rival's space and you pay rent. Owning every realm of one colour doubles its bare rent and lets you build.",
+		"Build evenly across a set: up to three towers on each realm, then a castle. Tearing one down returns two fifths of its price.",
+		"Short of gold? Pawn a space for half its price. It earns nothing until you redeem it.",
+		"The dragon takes wing whenever anyone rolls doubles. Wherever it settles, no rent is paid until it moves again.",
+		"Doubles let you roll again, but three in a row lands you in the dungeon. So does the Dragon's Lair. Leave by paying 50, showing a pardon or rolling doubles. After three failed tries you are let go.",
+		"Taxes, fines and ransoms fall into the Moonwell. Land there to take the whole hoard.",
+		"Trade on your own turn, before rolling or before ending it. The last hero standing wins, or the richest when the rounds run out.",
+		"Click any space to read its deed. Space presses the first button, and 1 to 8 press them in order."
+	}
+	Local y = 90
+	For Local i = 0 To 9
+		Box(170, y + 7, 9, 9, #C_GOLD)
+		y = p_Wrap(3, 196, y, 890, t[i], #C_CREAM, 0, 23) + 14
+	Next
+	p_Btn(540, 730, 200, 50, "Back", "back", 1)
+EndFunction
+
+Function p_DrawOver()
+	p_DrawBoard()
+	p_DrawPlayers()
+	p_Dialog()
+	Local h = g_p[g_winner].hero
+	DisplayBrush(30 + h, 350, 288)
+	p_Text(5, 398, 396, g_hname[h] .. " rules them all", #C_INK, 1)
+	Local y = 446
+	For Local i = 0 To g_np - 1
+		If g_p[i].alive = True
+			p_Row(y, p_Name(i), ToString(p_Wealth(i)), #C_INK)
+		Else
+			p_Row(y, p_Name(i), "ruined", #C_BROWN)
+		EndIf
+		y = y + 24
+	Next
+	p_Btn(925, 640, 230, 50, "Back to the start", "title", 1)
+EndFunction
+
+Function p_Draw()
+	g_nbtn = 0
+	g_nacts = 0
+	If g_mode = "title"
+		p_DrawTitle()
+	ElseIf g_mode = "rules"
+		p_DrawRules()
+	ElseIf g_mode = "over"
+		p_DrawOver()
+	Else
+		p_DrawPlay()
+	EndIf
+	Flip()
+EndFunction
+
+; ---------------------------------------------------------------- input and timing
+Function p_ClickAt(mx, my)
+	If g_dirty = True Then p_Draw()
+	g_dirty = True
+	For Local i = 0 To g_nbtn - 1
+		Local b = g_btn[i]
+		If (mx >= b.x) And (mx < b.x + b.w) And (my >= b.y) And (my < b.y + b.h)
+			p_Do(b.act)
+			Return()
+		EndIf
+	Next
+	If g_mode <> "play" Then Return()
+	Local s = p_SpaceAt(mx, my)
+	If g_phase = "trade"
+		If s >= 0
+			If (g_own[s] >= 0) And ((g_own[s] = g_tr.from) Or (g_own[s] = g_tr.to)) And (p_Built(s) = False)
+				If g_tr.sel[s] = True
+					g_tr.sel[s] = False
+				Else
+					g_tr.sel[s] = True
+				EndIf
+			EndIf
+		EndIf
+		Return()
+	EndIf
+	If s >= 0
+		If p_Ownable(s) = True
+			g_sel = s
+			Return()
+		EndIf
+	EndIf
+	g_sel = -1
+EndFunction
+
+Function p_OnMouse(msg)
+	p_ClickAt(MouseX(), MouseY())
+EndFunction
+
+Function p_OnKey(msg)
+	If g_dirty = True Then p_Draw()
+	Local n = -1
+	If (msg.Key = " ") Or (msg.Key = "SPACE") Or (msg.Key = "\n") Or (msg.Key = "RETURN") Then n = 0
+	For Local i = 1 To 8
+		If msg.Key = ToString(i) Then n = i - 1
+	Next
+	If (g_mode <> "play") Or (n < 0) Then Return()
+	If n < g_nacts Then p_Do(g_btn[n].act)
+EndFunction
+
+Function p_Tick()
+	If g_mode = "play"
+		If g_phase = "dice"
+			g_ticks = g_ticks - 1
+			If g_fast = True Then g_ticks = g_ticks - 3
+			g_d1 = Rnd(6) + 1
+			g_d2 = Rnd(6) + 1
+			g_dirty = True
+			If g_ticks <= 0 Then p_Rolled()
+		ElseIf g_phase = "move"
+			g_ticks = g_ticks + 1
+			If g_fast = True Then g_ticks = g_ticks + 3
+			If g_ticks >= 4
+				g_ticks = 0
+				Local q = g_p[g_cur]
+				q.pos = Mod(q.pos + g_dir + #SPACES, #SPACES)
+				g_steps = g_steps - 1
+				g_dirty = True
+				p_Snd(4)
+				If (q.pos = 0) And (g_dir = 1) Then p_GateGold()
+				If g_steps = 0 Then p_Land()
+			EndIf
+		ElseIf g_p[p_Decider()].human = False
+			g_wait = g_wait - 1
+			If g_fast = True Then g_wait = g_wait - 4
+			If g_wait <= 0
+				g_dirty = True
+				g_sel = -1
+				p_AI()
+			EndIf
+		EndIf
+	EndIf
+	If g_dirty = True
+		g_dirty = False
+		p_Draw()
+	EndIf
+EndFunction
+
+; ---------------------------------------------------------------- main
+g_nacts = 0
+p_Blank()
+g_canload = p_HasSave()
+SetFillStyle(#FILLCOLOR)	; the default only draws outlines
+SetFormStyle(#ANTIALIAS)
+BeginDoubleBuffer()
+InstallEventHandler({OnMouseDown = p_OnMouse, OnKeyUp = p_OnKey})
+SetInterval(1, p_Tick, 33)
+
+Repeat
+	WaitEvent
+Forever
