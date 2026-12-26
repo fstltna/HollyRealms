@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=HollyRealms
+GenericName=Board Game
+Comment=Claim the land, raise castles, mind the dragon
+Exec=hollyrealms
+Icon=${SNAP}/meta/gui/hollyrealms.png
+Terminal=false
+Categories=Game;BoardGame;
+Keywords=board;fantasy;trading;property;dragon;castle;

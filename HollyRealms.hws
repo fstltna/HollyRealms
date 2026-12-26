@@ -207,7 +207,7 @@ g_cardno = 0
 g_debt = 0
 g_debtto = -1
 g_au = {sp = 0, bid = 0, who = -1, cur = 0, inn = {}}
-g_tr = {from = 0, to = 0, gold = 0, sel = {}}
+g_tr = {src = 0, dst = 0, gold = 0, sel = {}}
 g_log = {"", "", "", "", "", "", ""}
 g_btn = {}
 g_nbtn = 0
@@ -290,7 +290,7 @@ Function p_Frame(x, y, w, h, t, col)
 	Box(x + w - t, y, t, h, col)
 EndFunction
 
-Function p_Btn(x, y, w, h, label, act, style)
+Function p_Btn(x, y, w, h, caption, act, style)
 	Local face = $2C5563
 	Local ink = #C_CREAM
 	If style = 1
@@ -306,7 +306,7 @@ Function p_Btn(x, y, w, h, label, act, style)
 	If h < 34 Then f = 1
 	p_Font(f)
 	Local th = TextHeight("Ay")
-	p_Text(f, x + Int(w / 2), y + Int((h - 3 - th) / 2), label, ink, 1)
+	p_Text(f, x + Int(w / 2), y + Int((h - 3 - th) / 2), caption, ink, 1)
 	g_btn[g_nbtn] = {x = x, y = y, w = w, h = h, act = act}
 	g_nbtn = g_nbtn + 1
 EndFunction
@@ -552,24 +552,24 @@ EndFunction
 Function p_TradeSwap()
 	For Local i = 0 To #SPACES - 1
 		If g_tr.sel[i] = True
-			If g_own[i] = g_tr.from
-				g_own[i] = g_tr.to
+			If g_own[i] = g_tr.src
+				g_own[i] = g_tr.dst
 			Else
-				g_own[i] = g_tr.from
+				g_own[i] = g_tr.src
 			EndIf
 		EndIf
 	Next
-	g_p[g_tr.from].gold = g_p[g_tr.from].gold - g_tr.gold
-	g_p[g_tr.to].gold = g_p[g_tr.to].gold + g_tr.gold
+	g_p[g_tr.src].gold = g_p[g_tr.src].gold - g_tr.gold
+	g_p[g_tr.dst].gold = g_p[g_tr.dst].gold + g_tr.gold
 EndFunction
 
 ; how much each side gains, judged by p_Portfolio
 Function p_TradeGain()
-	Local a0 = p_Portfolio(g_tr.from)
-	Local b0 = p_Portfolio(g_tr.to)
+	Local a0 = p_Portfolio(g_tr.src)
+	Local b0 = p_Portfolio(g_tr.dst)
 	p_TradeSwap()
-	Local a1 = p_Portfolio(g_tr.from)
-	Local b1 = p_Portfolio(g_tr.to)
+	Local a1 = p_Portfolio(g_tr.src)
+	Local b1 = p_Portfolio(g_tr.dst)
 	g_tr.gold = -g_tr.gold
 	p_TradeSwap()
 	g_tr.gold = -g_tr.gold
@@ -582,8 +582,8 @@ Function p_TradeValid()
 		If g_tr.sel[i] = True Then n = n + 1
 	Next
 	If n = 0 Then Return(False)
-	If (g_tr.gold > 0) And (g_p[g_tr.from].gold < g_tr.gold) Then Return(False)
-	If (g_tr.gold < 0) And (g_p[g_tr.to].gold < -g_tr.gold) Then Return(False)
+	If (g_tr.gold > 0) And (g_p[g_tr.src].gold < g_tr.gold) Then Return(False)
+	If (g_tr.gold < 0) And (g_p[g_tr.dst].gold < -g_tr.gold) Then Return(False)
 	Return(True)
 EndFunction
 
@@ -595,8 +595,8 @@ Function p_TradeLikes()
 EndFunction
 
 Function p_TradeClear(a, b)
-	g_tr.from = a
-	g_tr.to = b
+	g_tr.src = a
+	g_tr.dst = b
 	g_tr.gold = 0
 	For Local i = 0 To #SPACES - 1
 		g_tr.sel[i] = False
@@ -829,12 +829,12 @@ Function p_ToDungeon(q)
 	p_Finish()
 EndFunction
 
-; pay the bank (to = -1, into the Moonwell hoard) or another player
-Function p_Charge(amount, to)
+; pay the bank (payee = -1, into the Moonwell hoard) or another player
+Function p_Charge(amount, payee)
 	Local q = g_p[g_cur]
 	If q.gold < amount
 		g_debt = amount
-		g_debtto = to
+		g_debtto = payee
 		g_phase = "debt"
 		g_wait = 16
 		g_dirty = True
@@ -842,8 +842,8 @@ Function p_Charge(amount, to)
 		Return()
 	EndIf
 	q.gold = q.gold - amount
-	If to >= 0
-		g_p[to].gold = g_p[to].gold + amount
+	If payee >= 0
+		g_p[payee].gold = g_p[payee].gold + amount
 	Else
 		g_hoard = g_hoard + amount
 	EndIf
@@ -1107,9 +1107,9 @@ Function p_TradeAnswer(yes)
 	If yes = True
 		p_TradeSwap()
 		p_Snd(2)
-		p_Log(p_Name(g_tr.from) .. " and " .. p_Name(g_tr.to) .. " shake hands on a trade.")
+		p_Log(p_Name(g_tr.src) .. " and " .. p_Name(g_tr.dst) .. " shake hands on a trade.")
 	Else
-		p_Log(p_Name(g_tr.to) .. " turns down the trade.")
+		p_Log(p_Name(g_tr.dst) .. " turns down the trade.")
 	EndIf
 	g_phase = g_ret
 	g_wait = 14
@@ -1117,7 +1117,7 @@ Function p_TradeAnswer(yes)
 EndFunction
 
 Function p_NextPartner()
-	Local t = g_tr.to
+	Local t = g_tr.dst
 	Repeat
 		t = t + 1
 		If t >= g_np Then t = 0
@@ -1201,7 +1201,7 @@ Function p_Do(act)
 		g_ret = g_phase
 		g_phase = "trade"
 		g_sel = -1
-		g_tr.to = g_cur
+		g_tr.dst = g_cur
 		p_NextPartner()
 	ElseIf act = "partner"
 		p_NextPartner()
@@ -1266,7 +1266,7 @@ EndFunction
 ; who has to decide right now?
 Function p_Decider()
 	If g_phase = "auction" Then Return(g_au.cur)
-	If g_phase = "tradeask" Then Return(g_tr.to)
+	If g_phase = "tradeask" Then Return(g_tr.dst)
 	Return(g_cur)
 EndFunction
 
@@ -1423,7 +1423,7 @@ Function p_AI()
 			If p_AITrade(g_cur) = True
 				g_ret = "end"
 				p_Do("offer")
-				p_Log(p_Name(g_cur) .. " proposes a trade to " .. p_Name(g_tr.to) .. ".")
+				p_Log(p_Name(g_cur) .. " proposes a trade to " .. p_Name(g_tr.dst) .. ".")
 				Return()
 			EndIf
 			g_wait = 12
@@ -1511,14 +1511,14 @@ EndFunction
 Function p_DrawTrade()
 	p_Dialog()
 	p_Text(5, 398, 282, "Trade", #C_INK, 1)
-	p_TradeSide(204, g_tr.from, g_tr.gold)
+	p_TradeSide(204, g_tr.src, g_tr.gold)
 	Box(396, 326, 2, 246, $C9A873)
-	p_TradeSide(414, g_tr.to, -g_tr.gold)
+	p_TradeSide(414, g_tr.dst, -g_tr.gold)
 	If g_phase = "trade"
 		p_Text(1, 398, 586, "Click realms on the board to add or remove them.", #C_BROWN, 1)
 		p_Text(1, 398, 602, "Sets with towers on them cannot be traded.", #C_BROWN, 1)
 	Else
-		p_Text(2, 398, 590, p_Name(g_tr.to) .. ", do you accept?", #C_BROWN, 1)
+		p_Text(2, 398, 590, p_Name(g_tr.dst) .. ", do you accept?", #C_BROWN, 1)
 	EndIf
 EndFunction
 
@@ -1677,10 +1677,10 @@ Function p_DrawPlayers()
 EndFunction
 
 ; lay out up to eight action buttons in two columns
-Function p_Act(label, act, style)
+Function p_Act(caption, act, style)
 	Local n = g_nacts
 	g_nacts = g_nacts + 1
-	p_Btn(808 + Mod(n, 2) * 234, 598 + Int(n / 2) * 50, 230, 46, label, act, style)
+	p_Btn(808 + Mod(n, 2) * 234, 598 + Int(n / 2) * 50, 230, 46, caption, act, style)
 EndFunction
 
 Function p_DrawActions()
@@ -1906,7 +1906,7 @@ Function p_ClickAt(mx, my)
 	Local s = p_SpaceAt(mx, my)
 	If g_phase = "trade"
 		If s >= 0
-			If (g_own[s] >= 0) And ((g_own[s] = g_tr.from) Or (g_own[s] = g_tr.to)) And (p_Built(s) = False)
+			If (g_own[s] >= 0) And ((g_own[s] = g_tr.src) Or (g_own[s] = g_tr.dst)) And (p_Built(s) = False)
 				If g_tr.sel[s] = True
 					g_tr.sel[s] = False
 				Else

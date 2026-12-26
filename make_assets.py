@@ -252,7 +252,15 @@ s,c=surf(30,24); rect(c,2,8,26,16,'#0b161a'); rect(c,3,12,24,11,'#f5c23e'); [rec
 s,c=surf(460,400); rr(c,6,8,452,390,18); c.set_source_rgba(0,0,0,.45); c.fill(); rr(c,2,2,450,388,18); g=C.RadialGradient(226,180,40,226,195,300); g.add_color_stop_rgba(0,*rgb('#f8ecd0')); g.add_color_stop_rgba(1,*rgb('#dfc699')); c.set_source(g); c.fill_preserve(); c.set_line_width(4); c.set_source_rgba(*rgb('#8a5a2c')); c.stroke(); rr(c,11,11,432,370,11); c.set_line_width(1.5); c.set_source_rgba(*rgb('#8a5a2c')); c.stroke(); save(s,'panel.png')
 s,c=surf(1280,800); grad(c,0,0,1280,800,'#15323d','#0d1c22'); c.save(); c.translate(0,-250); c.scale(1280/576,1280/576)
 centre(c,False); c.restore(); rect(c,0,0,1280,800,'#0d1c22',.35); save(s,'title.png')
-s,c=surf(256,256); rr(c,0,0,256,256,48); c.clip(); grad(c,0,0,256,256,'#15323d','#d9825a'); circ(c,128,120,84,'#ffe0a8'); castle(c,128,236,32,'#241f35'); dragon(c,128,88,70,'#3a1020','#ffd23c','#a83a2a'); save(s,'icon.png')
+s,c=surf(512,512); c.scale(2,2); rr(c,0,0,256,256,48); c.clip(); grad(c,0,0,256,256,'#15323d','#d9825a'); circ(c,128,120,84,'#ffe0a8'); castle(c,128,236,32,'#241f35'); dragon(c,128,88,70,'#3a1020','#ffd23c','#a83a2a'); s.write_to_png(os.path.join(D,'..','snap','gui','hollyrealms.png'))
+# ---- store banner, 2160x720
+s,c=surf(2160,720); c.save(); c.scale(4.5,4.5); c.translate(-92,-277); centre(c,False); c.restore()
+g=C.LinearGradient(0,0,0,720); g.add_color_stop_rgba(0,*rgb('#14283f',.85)); g.add_color_stop_rgba(.75,*rgb('#14283f',0)); c.rectangle(0,0,2160,720); c.set_source(g); c.fill()
+c.select_font_face(SERIF,0,1); c.set_font_size(210); e=c.text_extents('HollyRealms'); c.move_to(1080-e[4]/2,290); c.text_path('HollyRealms'); c.set_line_join(1); c.set_line_width(26); c.set_source_rgba(*rgb('#0b161a')); c.stroke_preserve()
+g=C.LinearGradient(0,130,0,300); g.add_color_stop_rgba(0,*rgb('#fff0c4')); g.add_color_stop_rgba(1,*rgb('#e09a45')); c.set_source(g); c.fill()
+for k in range(6):
+    c.save(); c.translate(1080-6*85+k*170+5,440); c.scale(1.6,1.6); circ(c,50,53,48,'#000000',.45); circ(c,50,49,47,'#f4e3bd'); circ(c,50,49,41,HC[k]); c.translate(12,11); c.scale(.76,.76); emblem(c,k); c.restore()
+s.write_to_png(os.path.join(D,'..','hollyrealms-banner.png'))
 # ---- sounds
 SR=22050
 def snd(n,f,d):
